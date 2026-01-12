@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FiveM Server Intel</title>
+    <title>FiveM Server Intel - Ultimate</title>
     
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -80,6 +80,18 @@
             transform: translateY(-2px);
         }
 
+        /* Preset Server Buttons */
+        .preset-btn {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.2s;
+        }
+        .preset-btn:hover {
+            background: rgba(0, 243, 255, 0.1);
+            border-color: #00f3ff;
+            color: #00f3ff;
+        }
+
         /* Custom Scrollbar */
         ::-webkit-scrollbar { width: 4px; }
         ::-webkit-scrollbar-track { background: transparent; }
@@ -101,7 +113,7 @@
         <div class="glass-panel rounded-2xl p-6 relative overflow-hidden group">
             <div class="absolute -right-4 -top-4 w-24 h-24 bg-neon/20 rounded-full blur-[40px] group-hover:bg-neon/30 transition duration-1000"></div>
             <h1 class="text-3xl font-mono font-bold italic tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-400">
-                SERVER<span class="text-neon">INTEL</span>
+                SIXCAZ<span class="text-neon">DEV</span>
             </h1>
             <div class="flex items-center gap-2 mt-2">
                 <div id="statusDot" class="w-2 h-2 rounded-full bg-red-500 shadow-[0_0_10px_red]"></div>
@@ -109,16 +121,52 @@
             </div>
         </div>
 
-        <!-- Search Box -->
-        <div class="glass-panel rounded-xl p-3 flex gap-2">
-            <div class="relative flex-1">
+        <!-- Connection Panel -->
+        <div class="glass-panel rounded-xl p-4 flex flex-col gap-3">
+            <!-- IP Input -->
+            <div class="relative w-full">
                 <i class="fa-solid fa-satellite-dish absolute left-3 top-3.5 text-gray-500 text-xs"></i>
-                <input type="text" id="ipInput" value="play.gta.world:22005" placeholder="Server IP (e.g. 127.0.0.1:30120)" 
-                    class="w-full bg-black/40 border border-white/10 rounded-lg py-2.5 pl-9 pr-4 text-sm font-mono focus:outline-none focus:border-neon/50 focus:shadow-[0_0_15px_rgba(0,243,255,0.1)] transition-all placeholder-gray-700 text-gray-300">
+                <input type="text" id="ipInput" placeholder="Enter IP (e.g. 127.0.0.1:30120)" 
+                    class="w-full bg-black/40 border border-white/10 rounded-lg py-2.5 pl-9 pr-12 text-sm font-mono focus:outline-none focus:border-neon/50 focus:shadow-[0_0_15px_rgba(0,243,255,0.1)] transition-all placeholder-gray-700 text-gray-300">
+                <button onclick="fetchData()" id="btnScan" class="absolute right-1 top-1 bottom-1 bg-blue-600 hover:bg-blue-500 text-white w-10 rounded-md flex items-center justify-center transition-all shadow-lg hover:shadow-blue-500/40">
+                    <i class="fa-solid fa-bolt text-xs"></i>
+                </button>
             </div>
-            <button onclick="fetchData()" id="btnScan" class="bg-blue-600 hover:bg-blue-500 text-white w-12 rounded-lg flex items-center justify-center transition-all shadow-lg hover:shadow-blue-500/40">
-                <i class="fa-solid fa-bolt"></i>
-            </button>
+
+            <!-- Quick Server Templates (แก้ไขรายชื่อเซิร์ฟตรงนี้) -->
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="quickConnect('StarCommunity 1', 'sv1.stcom.me:30120')" class="preset-btn p-2 rounded-lg flex items-center gap-2 group">
+                    <div class="w-6 h-6 rounded bg-purple/20 flex items-center justify-center text-purple text-xs group-hover:text-neon group-hover:bg-neon/20 transition">
+                        <i class="fa-solid fa-star"></i>
+                    </div>
+                    <div class="text-left overflow-hidden">
+                        <div class="text-[10px] text-gray-400 leading-none mb-0.5">PRESET</div>
+                        <div class="text-xs font-bold truncate">StarCom 1</div>
+                    </div>
+                </button>
+
+                <button onclick="quickConnect('StarCommunity 2', 'sv2.stcom.me:30120')" class="preset-btn p-2 rounded-lg flex items-center gap-2 group">
+                    <div class="w-6 h-6 rounded bg-purple/20 flex items-center justify-center text-purple text-xs group-hover:text-neon group-hover:bg-neon/20 transition">
+                        <i class="fa-solid fa-star"></i>
+                    </div>
+                    <div class="text-left overflow-hidden">
+                        <div class="text-[10px] text-gray-400 leading-none mb-0.5">PRESET</div>
+                        <div class="text-xs font-bold truncate">StarCom 2</div>
+                    </div>
+                </button>
+
+              
+
+                <button onclick="quickConnect('Localhost', '127.0.0.1:30120')" class="preset-btn p-2 rounded-lg flex items-center gap-2 group">
+                    <div class="w-6 h-6 rounded bg-green-500/20 flex items-center justify-center text-green-400 text-xs group-hover:text-neon group-hover:bg-neon/20 transition">
+                        <i class="fa-solid fa-code"></i>
+                    </div>
+                    <div class="text-left overflow-hidden">
+                        <div class="text-[10px] text-gray-400 leading-none mb-0.5">DEV</div>
+                        <div class="text-xs font-bold truncate">Localhost</div>
+                    </div>
+                </button>
+            </div>
         </div>
 
         <!-- Player List Container -->
@@ -267,6 +315,18 @@
     <script>
         let allPlayers = [];
 
+        // ฟังก์ชัน Quick Connect สำหรับปุ่ม Template
+        function quickConnect(name, ip) {
+            const input = document.getElementById('ipInput');
+            input.value = ip;
+            
+            // Visual Feedback
+            showToast(`Loading: ${name}`);
+            
+            // เรียกฟังก์ชันหลักเพื่อดึงข้อมูลทันที
+            fetchData();
+        }
+
         // ฟังก์ชันแปลง Steam Hex (ฐาน 16) เป็น Steam64 (ฐาน 10)
         function hexToDec(hexString) {
             try {
@@ -409,8 +469,6 @@
                     btnSteam.href = `https://steamcommunity.com/profiles/${steam64}`;
                     btnSteam.classList.remove('hidden');
                     btnSteam.classList.add('flex');
-                    // หมายเหตุ: การดึงรูปจริงจาก Steam โดยตรงต้องใช้ API Key ฝั่ง Server
-                    // แต่เราสร้างปุ่มให้กดไปดูได้เลย ซึ่งชัวร์กว่าและไม่ติดลิขสิทธิ์
                 }
             } else {
                 btnSteam.classList.add('hidden');
