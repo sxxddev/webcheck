@@ -1,68 +1,44 @@
 export default async function handler(req, res) {
-    // ตั้งค่า CORS ให้ Frontend ของเราเรียกใช้ได้
+    // CORS Headers
     res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept');
 
-    // ถ้าเป็น IP เปล่าๆ ให้ตอบกลับ
-    const { ip } = req.query;
-    if (!ip) {
-        return res.status(400).json({ error: 'Please provide server IP' });
-    }
+    if (req.method === 'OPTIONS') return res.status(200).end();
 
-    // จัดรูปแบบ URL ให้ถูกต้อง
-    let targetUrl = ip;
-    if (!targetUrl.startsWith('http')) {
-        targetUrl = `http://${targetUrl}`;
-    }
-    // ถ้าไม่มี /players.json ต่อท้าย ให้เติมเข้าไป
-    if (!targetUrl.endsWith('/players.json')) {
-        // ลบ / ท้ายสุดออกก่อนถ้ามี
-        targetUrl = targetUrl.replace(/\/$/, "");
-        targetUrl = `${targetUrl}/players.json`;
-    }
+    const { ip } = req.query;
+    if (!ip) return res.status(400).json({ error: 'Missing IP Address' });
+
+    // Format URL
+    let targetUrl = ip.trim();
+    if (!targetUrl.startsWith('http')) targetUrl = `http://${targetUrl}`;
+    if (!targetUrl.includes('.json')) targetUrl = targetUrl.replace(/\/$/, "") + '/players.json';
 
     try {
-        // ดึงข้อมูล (จำลองตัวเองว่าเป็น Browser Chrome เพื่อทะลุ Cloudflare)
+        // Fetch with Timeout & User-Agent Spoofing
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 5000);
+
         const response = await fetch(targetUrl, {
             method: 'GET',
             headers: {
                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-                'Accept': 'application/json, text/plain, */*',
-                'Accept-Language': 'en-US,en;q=0.9',
-                'Connection': 'keep-alive'
+                'Accept': 'application/json'
             },
-            // Timeout 5 วินาที
-            signal: AbortSignal.timeout(5000)
+            signal: controller.signal
         });
 
-        // ถ้าเชื่อมต่อไม่ได้ หรือ Server ตอบกลับมาว่า Error
-        if (!response.ok) {
-            return res.status(response.status).json({ 
-                error: `Server Responded with Status ${response.status}`,
-                details: 'Server might be blocking requests or offline.'
-            });
-        }
+        clearTimeout(timeout);
 
-        // อ่านข้อมูลที่ได้
-        const textData = await response.text();
+        if (!response.ok) throw new Error(`Server returned ${response.status}`);
 
-        // เช็คว่าโดนดักด้วย Cloudflare Challenge "Nope" หรือไม่
-        if (textData.includes("Nope") || textData.includes("Just a moment")) {
-             return res.status(403).json({ error: 'Server Protection Blocked (Cloudflare/DDoS Guard)' });
-        }
-
-        // แปลงเป็น JSON
-        try {
-            const jsonData = JSON.parse(textData);
-            return res.status(200).json(jsonData);
-        } catch (e) {
-            return res.status(500).json({ error: 'Invalid JSON Format', raw: textData.substring(0, 100) });
-        }
+        const data = await response.json();
+        return res.status(200).json(data);
 
     } catch (error) {
         return res.status(500).json({ 
             error: 'Connection Failed', 
-            message: error.message 
+            details: error.name === 'AbortError' ? 'Timeout' : error.message 
         });
     }
 }
