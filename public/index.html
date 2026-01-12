@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FiveM Vercel Inspector</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Kanit:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Kanit', sans-serif; background-color: #050505; color: #fff; }
+        .font-tech { font-family: 'Rajdhani', sans-serif; }
+        .glass-panel {
+            background: rgba(18, 18, 23, 0.7);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.6);
+        }
+        .active-player {
+            background: linear-gradient(90deg, rgba(59, 130, 246, 0.2) 0%, transparent 100%);
+            border-left: 3px solid #3b82f6;
+        }
+        .loader {
+            border: 3px solid rgba(255,255,255,0.1);
+            border-left-color: #3b82f6;
+            border-radius: 50%;
+            width: 20px; height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="h-screen w-full overflow-hidden bg-[url('https://images.unsplash.com/photo-1605901309584-818e25960b8f?q=80&w=2600&auto=format&fit=crop')] bg-cover bg-center">
+    <div class="absolute inset-0 bg-black/85 backdrop-blur-sm"></div>
+
+    <div class="relative z-10 h-full flex flex-col p-4 md:p-8 max-w-7xl mx-auto">
+        <header class="flex justify-between items-end mb-6">
+            <div>
+                <h1 class="text-4xl font-bold font-tech tracking-widest text-white">FIVEM <span class="text-blue-500">INSPECTOR</span></h1>
+                <p class="text-xs text-gray-500 uppercase tracking-widest">Running on Vercel Serverless</p>
+            </div>
+            <div id="connectionStatus" class="text-xs font-mono text-gray-500 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-gray-600"></span> IDLE
+            </div>
+        </header>
+
+        <div class="flex-1 flex flex-col md:flex-row gap-6 overflow-hidden">
+            <aside class="w-full md:w-1/3 flex flex-col gap-4">
+                <div class="glass-panel p-5 rounded-2xl">
+                    <label class="text-[10px] font-bold text-gray-400 uppercase mb-2 block tracking-wider">Server Address</label>
+                    <div class="relative">
+                        <input type="text" id="ipInput" value="play.gta.world:22005" placeholder="IP:Port" 
+                            class="w-full bg-black/40 border border-white/10 rounded-xl pl-4 pr-12 py-3 text-sm text-blue-400 font-mono focus:outline-none focus:border-blue-500 transition">
+                        <button onclick="startScan()" id="btnScan" class="absolute right-2 top-2 bottom-2 w-10 bg-blue-600 hover:bg-blue-500 text-white rounded-lg flex items-center justify-center transition">
+                            <i class="fa-solid fa-satellite-dish"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="glass-panel flex-1 rounded-2xl flex flex-col overflow-hidden relative">
+                    <div class="p-4 border-b border-white/5 flex justify-between items-center bg-black/20">
+                        <div class="text-xs font-bold text-gray-300">ONLINE</div>
+                        <span id="playerCount" class="text-blue-400 font-mono font-bold text-lg">0</span>
+                    </div>
+                    <div class="px-3 py-2 bg-black/30 border-b border-white/5">
+                        <input type="text" id="searchInput" placeholder="Search..." class="w-full bg-transparent text-xs text-white placeholder-gray-600 focus:outline-none">
+                    </div>
+                    <div id="playerList" class="flex-1 overflow-y-auto p-2 space-y-1">
+                        <div class="h-40 flex flex-col items-center justify-center text-gray-600 text-center">
+                            <i class="fa-solid fa-server text-3xl mb-2 opacity-30"></i>
+                            <span class="text-xs">Ready</span>
+                        </div>
+                    </div>
+                    <div id="errorArea" class="hidden p-3 bg-red-900/90 absolute bottom-0 left-0 right-0 text-[10px] text-white font-mono break-all border-t border-red-500"></div>
+                </div>
+            </aside>
+
+            <main class="w-full md:w-2/3 glass-panel rounded-2xl relative overflow-hidden flex items-center justify-center">
+                <div class="absolute inset-0 z-0 opacity-10" style="background-image: linear-gradient(#3b82f6 1px, transparent 1px), linear-gradient(90deg, #3b82f6 1px, transparent 1px); background-size: 30px 30px;"></div>
+                
+                <div id="detailEmpty" class="text-center z-10">
+                    <div class="w-20 h-20 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-4 border border-white/10">
+                        <i class="fa-regular fa-id-badge text-3xl text-gray-500"></i>
+                    </div>
+                    <h2 class="text-xl font-bold text-gray-300">Select Player</h2>
+                </div>
+
+                <div id="detailContent" class="hidden w-full max-w-lg p-8 z-10 animate-[fadeIn_0.3s_ease-out]">
+                    <div class="flex items-center gap-6 mb-8">
+                        <div class="w-24 h-24 rounded-2xl overflow-hidden border-2 border-blue-500 shadow-[0_0_30px_rgba(59,130,246,0.2)] bg-black">
+                            <img id="d-avatar" src="" class="w-full h-full object-cover">
+                        </div>
+                        <div>
+                            <h1 id="d-name" class="text-3xl font-bold text-white mb-2 leading-none">Player</h1>
+                            <div class="flex gap-2">
+                                <span class="bg-blue-600/20 text-blue-400 border border-blue-600/30 px-2 py-0.5 rounded text-xs font-mono">ID: <span id="d-id">0</span></span>
+                                <span id="d-ping" class="bg-gray-800 text-gray-300 px-2 py-0.5 rounded text-xs font-mono">0ms</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="grid gap-3">
+                        <div class="bg-black/40 border border-white/5 p-3 rounded-xl flex justify-between items-center cursor-pointer hover:border-[#5865F2]" onclick="copyText('d-discord')">
+                            <span class="text-xs text-gray-400 font-bold"><i class="fa-brands fa-discord mr-2"></i>Discord</span>
+                            <span id="d-discord" class="font-mono text-sm text-gray-300">Not Linked</span>
+                        </div>
+                        <div class="bg-black/40 border border-white/5 p-3 rounded-xl flex justify-between items-center cursor-pointer hover:border-gray-500" onclick="copyText('d-steam')">
+                            <span class="text-xs text-gray-400 font-bold"><i class="fa-brands fa-steam mr-2"></i>Steam</span>
+                            <span id="d-steam" class="font-mono text-sm text-gray-300 truncate max-w-[150px]">Not Linked</span>
+                        </div>
+                        <div class="bg-black/40 border border-white/5 p-3 rounded-xl flex justify-between items-center">
+                            <span class="text-xs text-gray-400 font-bold"><i class="fa-solid fa-key mr-2"></i>License</span>
+                            <span id="d-license" class="font-mono text-xs text-gray-500 truncate max-w-[150px]">...</span>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        let allPlayers = [];
+
+        async function startScan() {
+            const ip = document.getElementById('ipInput').value.trim();
+            const btn = document.getElementById('btnScan');
+            const status = document.getElementById('connectionStatus');
+            const errorArea = document.getElementById('errorArea');
+
+            if (!ip) return;
+
+            btn.innerHTML = '<div class="loader"></div>';
+            status.innerHTML = '<span class="w-2 h-2 rounded-full bg-yellow-500 animate-pulse"></span> CONNECTING...';
+            errorArea.classList.add('hidden');
+
+            try {
+                // เรียกใช้ API Vercel ของเราเอง
+                const response = await fetch(`/api/check?ip=${encodeURIComponent(ip)}`);
+                const data = await response.json();
+
+                if (data.error) throw new Error(data.error);
+
+                allPlayers = Array.isArray(data) ? data : (data.players || []);
+                renderList(allPlayers);
+                status.innerHTML = '<span class="w-2 h-2 rounded-full bg-green-500 shadow-[0_0_10px_#22c55e]"></span> ONLINE';
+
+            } catch (e) {
+                console.error(e);
+                status.innerHTML = '<span class="w-2 h-2 rounded-full bg-red-500"></span> ERROR';
+                document.getElementById('playerList').innerHTML = '<div class="flex h-full items-center justify-center text-red-400 text-sm flex-col"><i class="fa-solid fa-triangle-exclamation text-2xl mb-2"></i>Connection Failed</div>';
+                errorArea.innerText = e.message;
+                errorArea.classList.remove('hidden');
+            } finally {
+                btn.innerHTML = '<i class="fa-solid fa-satellite-dish"></i>';
+            }
+        }
+
+        function renderList(players) {
+            const container = document.getElementById('playerList');
+            document.getElementById('playerCount').innerText = players.length;
+            container.innerHTML = '';
+            if (players.length === 0) {
+                container.innerHTML = '<div class="text-center text-gray-500 mt-10 text-xs">No players found</div>';
+                return;
+            }
+            players.sort((a,b) => a.id - b.id);
+            players.forEach(p => {
+                const el = document.createElement('div');
+                el.className = 'flex justify-between items-center p-3 rounded-lg hover:bg-white/5 cursor-pointer transition border border-transparent hover:border-blue-500/30 group';
+                el.onclick = () => showDetail(p, el);
+                el.innerHTML = `<div class="flex items-center gap-3"><div class="w-8 h-8 rounded bg-white/5 flex items-center justify-center text-[10px] font-mono font-bold text-gray-500 border border-white/5 group-hover:text-blue-400">${p.id}</div><span class="text-xs font-bold text-gray-300 group-hover:text-white truncate w-32">${p.name}</span></div>`;
+                container.appendChild(el);
+            });
+        }
+
+        function showDetail(p, el) {
+            document.querySelectorAll('#playerList > div').forEach(d => d.classList.remove('active-player', 'bg-white/5'));
+            el.classList.add('active-player', 'bg-white/5');
+            document.getElementById('detailEmpty').classList.add('hidden');
+            document.getElementById('detailContent').classList.remove('hidden');
+            
+            const ids = p.identifiers || [];
+            document.getElementById('d-name').innerText = p.name;
+            document.getElementById('d-id').innerText = p.id;
+            document.getElementById('d-discord').innerText = ids.find(x => x.includes('discord'))?.replace('discord:', '') || 'Not Linked';
+            document.getElementById('d-steam').innerText = ids.find(x => x.includes('steam')) || 'Not Linked';
+            document.getElementById('d-license').innerText = ids.find(x => x.includes('license')) || '...';
+            
+            const pingEl = document.getElementById('d-ping');
+            pingEl.innerText = p.ping + 'ms';
+            pingEl.className = `px-2 py-0.5 rounded text-xs font-mono ${p.ping < 100 ? 'text-green-400 bg-green-900/20' : 'text-red-400 bg-red-900/20'}`;
+            document.getElementById('d-avatar').src = `https://api.dicebear.com/7.x/shapes/svg?seed=${p.name}&backgroundColor=000000`;
+        }
+
+        document.getElementById('searchInput').addEventListener('keyup', (e) => {
+            const term = e.target.value.toLowerCase();
+            const filtered = allPlayers.filter(p => p.name.toLowerCase().includes(term) || String(p.id).includes(term));
+            const container = document.getElementById('playerList');
+            container.innerHTML = '';
+            filtered.forEach(p => {
+                 const el = document.createElement('div');
+                 el.className = 'flex justify-between items-center p-3 rounded-lg hover:bg-white/5 cursor-pointer transition border border-transparent hover:border-blue-500/30 group';
+                 el.onclick = () => showDetail(p, el);
+                 el.innerHTML = `<div class="flex items-center gap-3"><div class="w-8 h-8 rounded bg-white/5 flex items-center justify-center text-[10px] font-mono font-bold text-gray-500 border border-white/5 group-hover:text-blue-400">${p.id}</div><span class="text-xs font-bold text-gray-300 group-hover:text-white truncate w-32">${p.name}</span></div>`;
+                 container.appendChild(el);
+            });
+        });
+
+        function copyText(id) {
+            const text = document.getElementById(id).innerText;
+            if(text !== 'Not Linked' && text !== '...') {
+                navigator.clipboard.writeText(text);
+                alert("Copied: " + text);
+            }
+        }
+    </script>
+</body>
+</html>
